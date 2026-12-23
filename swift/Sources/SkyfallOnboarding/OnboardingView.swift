@@ -371,8 +371,16 @@ public struct OnboardingRootView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
                 voiceChoice(
+                    title: "Parakeet Ultra (shared ASR)",
+                    detail: "Recommended · uses the shared FluidAudio ASR service on this Mac · no download",
+                    selected: state.includeVoice && state.voiceEngine == .fluidAudio
+                ) {
+                    state.setIncludeVoice(true)
+                    state.setVoiceEngine(.fluidAudio)
+                }
+                voiceChoice(
                     title: "Parakeet",
-                    detail: "Recommended · best result in Skyfall’s voice benchmark · \(voiceDownloadSize)",
+                    detail: "In-app model · best result in Skyfall’s voice benchmark · \(voiceDownloadSize)",
                     selected: state.includeVoice && state.voiceEngine == .parakeet
                 ) {
                     state.setIncludeVoice(true)

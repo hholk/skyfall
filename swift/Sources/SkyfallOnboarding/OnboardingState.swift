@@ -71,7 +71,7 @@ public final class OnboardingState: ObservableObject {
     @Published public private(set) var completed: Set<Int> = []
     @Published public var acceptedTerms = false
     @Published public var includeVoice = false
-    @Published public var voiceEngine: VoiceEngineKind = .parakeet
+    @Published public var voiceEngine: VoiceEngineKind = .fluidAudio
     @Published public var startAtLogin = false
     @Published public var tryItCompleted = false
     @Published public var downloadStatuses: [String: DownloadArtifactStatus] = [:]
@@ -94,7 +94,7 @@ public final class OnboardingState: ObservableObject {
             completed = Set(defaults.array(forKey: Keys.completed)?.compactMap { $0 as? Int } ?? [])
             acceptedTerms = defaults.bool(forKey: Keys.terms)
             includeVoice = defaults.bool(forKey: Keys.voice)
-            voiceEngine = VoiceEngineKind(rawValue: defaults.string(forKey: Keys.voiceEngine) ?? "") ?? .parakeet
+            voiceEngine = VoiceEngineKind(rawValue: defaults.string(forKey: Keys.voiceEngine) ?? "") ?? .fluidAudio
             startAtLogin = defaults.bool(forKey: Keys.startAtLogin)
             tryItCompleted = defaults.bool(forKey: Keys.tryIt)
             prepareDone = defaults.bool(forKey: Keys.prepare)

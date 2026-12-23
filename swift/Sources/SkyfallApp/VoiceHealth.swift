@@ -44,7 +44,14 @@ final class VoiceHealth {
     /// empty when the stack is complete. Same paths VoiceEngine loads.
     static func missingVoiceParts(modelsRoot: URL, engine: VoiceEngineKind = .parakeet) -> [String] {
         // Apple SpeechAnalyzer ships with the OS; nothing to download.
-        guard engine == .parakeet else { return [] }
+        switch engine {
+        case .appleSpeechAnalyzer:
+            return []
+        case .fluidAudio:
+            return FluidAudioASR().isAvailable ? [] : ["shared FluidAudio ASR service"]
+        case .parakeet:
+            break
+        }
         var missing: [String] = []
         if sherpaLibraryPath(modelsRoot: modelsRoot) == nil { missing.append("speech runtime") }
         if parakeetDirectory(modelsRoot: modelsRoot) == nil { missing.append("Parakeet speech model") }
@@ -62,7 +69,10 @@ final class VoiceHealth {
         snapshot.statusIsError = false
     }
 
-    static func missingMessage(_ parts: [String]) -> String {
+    static func missingMessage(_ parts: [String], engine: VoiceEngineKind = .parakeet) -> String {
+        if engine == .fluidAudio {
+            return "\(missingPrefix)shared FluidAudio ASR not running. Start com.hholk.fluidaudio-asr."
+        }
         let list = ListFormatter.localizedString(byJoining: parts)
         return "\(missingPrefix)\(list) not installed. Download in Settings › Models"
     }
@@ -80,7 +90,7 @@ final class VoiceHealth {
             // it with what is missing and where to get it.
             let missing = Self.missingVoiceParts(modelsRoot: modelsRoot, engine: engine)
             if !missing.isEmpty {
-                snapshot.statusText = Self.missingMessage(missing)
+                snapshot.statusText = Self.missingMessage(missing, engine: engine)
                 snapshot.statusIsError = true
             }
         case let .inputLevel(level):

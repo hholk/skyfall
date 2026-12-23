@@ -14,13 +14,16 @@ public enum VoiceActivation: String, Sendable {
 
 /// The speech recognition engine to use.
 public enum VoiceEngineKind: String, Sendable, CaseIterable {
-    /// Parakeet TDT via sherpa-onnx (the default, recommended).
+    /// The shared FluidAudio ASR service on this Mac (Parakeet Ultra).
+    case fluidAudio
+    /// Parakeet TDT via sherpa-onnx inside the app.
     case parakeet
     /// Apple's on-device SpeechAnalyzer + DictationTranscriber.
     case appleSpeechAnalyzer
 
     public var displayName: String {
         switch self {
+        case .fluidAudio: return "Parakeet Ultra (shared ASR)"
         case .parakeet: return "Parakeet TDT 0.6B int8"
         case .appleSpeechAnalyzer: return "Apple SpeechAnalyzer"
         }
@@ -28,7 +31,8 @@ public enum VoiceEngineKind: String, Sendable, CaseIterable {
 
     public var detail: String {
         switch self {
-        case .parakeet: return "Recommended · best at general commands, needs a download"
+        case .fluidAudio: return "Recommended · shared FluidAudio ASR service on this Mac · no download"
+        case .parakeet: return "In-app model · needs a download"
         case .appleSpeechAnalyzer: return "Best at the names of your apps · on this Mac, no extra model"
         }
     }
@@ -72,7 +76,7 @@ public struct VoiceSettings {
 
     public var engine: VoiceEngineKind {
         get {
-            VoiceEngineKind(rawValue: defaults.string(forKey: Self.engineKey) ?? "") ?? .parakeet
+            VoiceEngineKind(rawValue: defaults.string(forKey: Self.engineKey) ?? "") ?? .fluidAudio
         }
         nonmutating set { defaults.set(newValue.rawValue, forKey: Self.engineKey) }
     }

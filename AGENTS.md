@@ -15,6 +15,27 @@ setup, and never commit secrets or personal absolute paths.
   - self-signed signing identity "Skyfall Local Development" from
     `scripts/setup_local_codesign.sh`, so privacy grants survive rebuilds.
 
+## Fork-only voice change: shared FluidAudio ASR
+
+- `VoiceEngineKind.fluidAudio` is the default speech engine
+  (`skyfall.voiceEngine = "fluidAudio"`): it sends each endpointed 16 kHz
+  utterance to the shared FluidAudio ASR service every project on this Mac
+  uses (`~/Library/LaunchAgents/com.hholk.fluidaudio-asr.plist`, model
+  `ultra`, socket `~/.local/state/fluidaudio/asr.sock`). Protocol: one JSON
+  line `{"audio": "/absolute/path.wav"}` in, one JSON line with `text` out;
+  audio never leaves the Mac.
+- `swift/Sources/SkyfallSession/EnergyVad.swift` is the pure-Swift endpoint
+  detector for that path (same `SegmentDetector` contract as the sherpa VAD),
+  so voice no longer needs the sherpa dylib or the in-app Parakeet models.
+  The upstream `.parakeet` (sherpa-onnx) and `.appleSpeechAnalyzer` choices
+  remain selectable.
+- Override the socket with `SKYFALL_FLUIDAUDIO_SOCKET` (falls back to
+  `FLUIDAUDIO_ASR_SOCKET`, then the default path). If the service is not
+  running, Skyfall shows "Voice off: shared FluidAudio ASR not running" and
+  the fix is `launchctl kickstart -k gui/$(id -u)/com.hholk.fluidaudio-asr`.
+- `Skyfall.app/Contents/MacOS/Skyfall --real-check <16k-mono.wav>` runs one
+  WAV through VAD + ASR without the mic (verified with the shared service).
+
 ## Build, run, test
 
 - Apple silicon, macOS 27+, Xcode 27+ (Swift 6.4+).
