@@ -59,6 +59,12 @@ setup, and never commit secrets or personal absolute paths.
 ## T3 Code integration on this Mac
 
 - The repo is registered as a T3 Code project (workspace root = this folder).
+- Local builds are signed with the self-signed "Skyfall Local Development"
+  identity under the hardened runtime; `config/Skyfall.entitlements` grants
+  `com.apple.security.cs.disable-library-validation` so the bundled runtime
+  dylibs (liblitert-lm, libsherpa-onnx, dispatch) load (amfid rejects a
+  self-signed signer with "unknown certificate chain" otherwise). A Developer
+  ID release does not need that exception.
 - The app is a menu-bar extra; its coding-agent bridge is `Skyfall --mcp`
   (stdio MCP → private socket in `~/Library/Application Support/Skyfall/agents.sock`).
   It needs the running app and Settings › Agents › "Let coding agents use
