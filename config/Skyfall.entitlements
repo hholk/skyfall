@@ -14,15 +14,21 @@
 	         the Mac. AVCaptureDevice.requestAccess needs this under the
 	         hardened runtime.
 
-	     Deliberately NOT granted:
-	       - com.apple.security.cs.disable-library-validation
+	     com.apple.security.cs.disable-library-validation
 	         The bundled runtime dylibs (Contents/Frameworks) are re-signed
-	         with the app's own Developer ID by scripts/sign_app.sh, so the
-	         hardened runtime accepts them without an exception.
+	         with the app's identity, but a local self-signed identity has no
+	         certificate chain the hardened runtime accepts (amfid:
+	         "unknown certificate chain"), so dlopen of liblitert-lm.dylib and
+	         libsherpa-onnx-c-api.dylib fails without this exception. Release
+	         builds with a Developer ID do not need it, local builds do.
+
+	     Deliberately NOT granted:
 	       - Anything for Accessibility / Screen Recording: those are TCC
 	         permissions requested at runtime (AXIsProcessTrustedWithOptions,
 	         CGRequestScreenCaptureAccess), not entitlements. -->
 	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<key>com.apple.security.cs.disable-library-validation</key>
 	<true/>
 </dict>
 </plist>
