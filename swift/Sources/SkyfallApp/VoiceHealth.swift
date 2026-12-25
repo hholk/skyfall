@@ -71,7 +71,7 @@ final class VoiceHealth {
 
     static func missingMessage(_ parts: [String], engine: VoiceEngineKind = .parakeet) -> String {
         if engine == .fluidAudio {
-            return "\(missingPrefix)shared FluidAudio ASR not running. Start com.hholk.fluidaudio-asr."
+            return "\(missingPrefix)shared FluidAudio ASR not running. Start com.hholk.shared-asr-fair-v1."
         }
         let list = ListFormatter.localizedString(byJoining: parts)
         return "\(missingPrefix)\(list) not installed. Download in Settings › Models"

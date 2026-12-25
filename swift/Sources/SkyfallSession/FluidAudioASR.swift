@@ -1,14 +1,18 @@
 import Darwin
+import CryptoKit
 import Foundation
 import SkyfallVoice
 
 // ---------------------------------------------------------------------------
 // FluidAudioASR — the shared local ASR service every project on this Mac uses
-// (`~/Library/LaunchAgents/com.hholk.fluidaudio-asr.plist`, model `ultra`).
+// (`~/Library/LaunchAgents/com.hholk.shared-asr-fair-v1.plist`, model `ultra`).
 //
-// One JSON line with the absolute path of a temporary 16 kHz WAV goes over
-// the service's Unix socket; one JSON line with `text` comes back. Audio
-// never leaves the machine.
+// Protocol v1: one JSON line
+// `{"version":1,"operation":"transcribe","app":"skyfall",
+//   "items":[{"id":"<sha256 of WAV>","audio":"<abs path>"}]}` goes over the
+// service's Unix socket; one JSON line
+// `{"version":1,"items":[{"id":"...","text":"..."}]}` (or a top-level
+// `error`) comes back. Audio never leaves the machine.
 // ---------------------------------------------------------------------------
 
 public enum FluidAudioASRError: Error, LocalizedError {
@@ -24,7 +28,8 @@ public enum FluidAudioASRError: Error, LocalizedError {
 }
 
 public struct FluidAudioASR: Sendable {
-    public static let defaultSocketPath = "~/.local/state/fluidaudio/asr.sock"
+    public static let defaultSocketPath = "~/.local/state/shared-asr-isolated/asr-fair-v1.sock"
+    public static let app = "skyfall"
     public let socketPath: String
 
     public init(socketPath: String? = nil) {
@@ -90,7 +95,15 @@ public struct FluidAudioASR: Sendable {
         var timeout = timeval(tv_sec: 120, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
 
-        let payload = try JSONSerialization.data(withJSONObject: ["audio": wavURL.path])
+        let wavData = try Data(contentsOf: wavURL)
+        let digest = SHA256.hash(data: wavData).map { String(format: "%02x", $0) }.joined()
+        let requestObject: [String: Any] = [
+            "version": 1,
+            "operation": "transcribe",
+            "app": Self.app,
+            "items": [["id": digest, "audio": wavURL.path]],
+        ]
+        let payload = try JSONSerialization.data(withJSONObject: requestObject)
         var request = payload
         request.append(0x0A)
         try request.withUnsafeBytes { raw in
@@ -125,9 +138,15 @@ public struct FluidAudioASR: Sendable {
         guard let object = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any] else {
             throw FluidAudioASRError.failed("Shared ASR answered unreadable JSON")
         }
-        if let error = object["error"] as? String {
-            throw FluidAudioASRError.failed(error)
+        if let error = object["error"] {
+            throw FluidAudioASRError.failed((error as? String) ?? "Shared ASR error: \(error)")
         }
-        return ((object["text"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let items = object["items"] as? [[String: Any]], let item = items.first else {
+            throw FluidAudioASRError.failed("Shared ASR answered no items")
+        }
+        if let error = item["error"] {
+            throw FluidAudioASRError.failed((error as? String) ?? "Shared ASR item error: \(error)")
+        }
+        return ((item["text"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
